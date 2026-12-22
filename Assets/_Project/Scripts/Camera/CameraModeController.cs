@@ -96,7 +96,7 @@ namespace GameTrial.Camera
 
         void UpdateExplorationPose()
         {
-            bool allowLook = _mode == CameraMode.Exploration && (GameSession.Instance == null || !GameSession.Instance.PlayerMovementLocked);
+            bool allowLook = _mode == CameraMode.Exploration && (GameSession.Instance == null || !GameSession.Instance.BlocksCameraLook);
             if (allowLook && GameInput.Instance != null)
             {
                 Vector2 look = GameInput.Instance.Look;

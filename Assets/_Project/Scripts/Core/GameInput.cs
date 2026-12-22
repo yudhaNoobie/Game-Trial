@@ -22,6 +22,8 @@ namespace GameTrial.Core
         public bool AdvancePressed { get; private set; }
         public bool CancelPressed { get; private set; }
         public bool TimeTogglePressed { get; private set; }
+        public bool PhoneTogglePressed { get; private set; }
+        public bool StatusTogglePressed { get; private set; }
         public int HotbarPressedIndex { get; private set; } = -1;
         public bool PointerClickPressed { get; private set; }
         public Vector2 PointerPosition { get; private set; }
@@ -34,6 +36,8 @@ namespace GameTrial.Core
         InputAction _advance;
         InputAction _cancel;
         InputAction _timeToggle;
+        InputAction _phoneToggle;
+        InputAction _statusToggle;
         InputAction _pointerClick;
         InputAction _pointerPosition;
         InputAction[] _hotbar;
@@ -98,6 +102,8 @@ namespace GameTrial.Core
             AdvancePressed = false;
             CancelPressed = false;
             TimeTogglePressed = false;
+            PhoneTogglePressed = false;
+            StatusTogglePressed = false;
             PointerClickPressed = false;
             HotbarPressedIndex = -1;
             Move = Vector2.zero;
@@ -115,6 +121,8 @@ namespace GameTrial.Core
                 AdvancePressed = _advance.WasPressedThisFrame();
                 CancelPressed = _cancel.WasPressedThisFrame();
                 TimeTogglePressed = _timeToggle.WasPressedThisFrame();
+                PhoneTogglePressed = _phoneToggle.WasPressedThisFrame();
+                StatusTogglePressed = _statusToggle.WasPressedThisFrame();
                 PointerClickPressed = _pointerClick.WasPressedThisFrame();
                 PointerPosition = _pointerPosition.ReadValue<Vector2>();
 
@@ -144,6 +152,8 @@ namespace GameTrial.Core
             AdvancePressed = Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.Return) || Input.GetMouseButtonDown(0);
             CancelPressed = Input.GetKeyDown(KeyCode.Escape);
             TimeTogglePressed = Input.GetKeyDown(KeyCode.T);
+            PhoneTogglePressed = Input.GetKeyDown(KeyCode.H);
+            StatusTogglePressed = Input.GetKeyDown(KeyCode.Tab);
             PointerClickPressed = Input.GetMouseButtonDown(0);
             PointerPosition = Input.mousePosition;
 
@@ -203,6 +213,14 @@ namespace GameTrial.Core
             _timeToggle.AddBinding("<Keyboard>/t");
             _timeToggle.AddBinding("<Gamepad>/select");
 
+            _phoneToggle = new InputAction("PhoneToggle", InputActionType.Button);
+            _phoneToggle.AddBinding("<Keyboard>/h");
+            _phoneToggle.AddBinding("<Gamepad>/buttonNorth");
+
+            _statusToggle = new InputAction("StatusToggle", InputActionType.Button);
+            _statusToggle.AddBinding("<Keyboard>/tab");
+            _statusToggle.AddBinding("<Gamepad>/start");
+
             _pointerClick = new InputAction("PointerClick", InputActionType.Button);
             _pointerClick.AddBinding("<Mouse>/leftButton");
 
@@ -241,6 +259,8 @@ namespace GameTrial.Core
             _advance.Enable();
             _cancel.Enable();
             _timeToggle.Enable();
+            _phoneToggle.Enable();
+            _statusToggle.Enable();
             _pointerClick.Enable();
             _pointerPosition.Enable();
             for (int i = 0; i < _hotbar.Length; i++)
@@ -265,6 +285,8 @@ namespace GameTrial.Core
             _advance.Disable();
             _cancel.Disable();
             _timeToggle.Disable();
+            _phoneToggle.Disable();
+            _statusToggle.Disable();
             _pointerClick.Disable();
             _pointerPosition.Disable();
             for (int i = 0; i < _hotbar.Length; i++)
@@ -289,6 +311,8 @@ namespace GameTrial.Core
             _advance.Dispose();
             _cancel.Dispose();
             _timeToggle.Dispose();
+            _phoneToggle.Dispose();
+            _statusToggle.Dispose();
             _pointerClick.Dispose();
             _pointerPosition.Dispose();
             for (int i = 0; i < _hotbar.Length; i++)

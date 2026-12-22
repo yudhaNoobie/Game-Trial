@@ -1,5 +1,6 @@
 using GameTrial.Camera;
 using GameTrial.Dialogue;
+using GameTrial.Hypnosis;
 using GameTrial.NPC;
 using GameTrial.Player;
 using UnityEngine;
@@ -18,27 +19,33 @@ namespace GameTrial.Core
         [SerializeField] CameraModeController cameraMode;
         [SerializeField] DialogueManager dialogueManager;
         [SerializeField] NPCInteractionMenu interactionMenu;
+        [SerializeField] NPCCommandMenu commandMenu;
         [SerializeField] PlayerInteractor playerInteractor;
 
         InteractableNPC _activeNpc;
         bool _waitingForMenuAfterDialogue;
+        bool _phoneOpen;
+        bool _statusOpen;
 
         public bool PlayerMovementLocked { get; private set; }
         public InteractableNPC ActiveNpc => _activeNpc;
         public bool IsInConversation => _activeNpc != null;
+        public bool BlocksCameraLook => PlayerMovementLocked || _phoneOpen || _statusOpen;
 
         public void Configure(
             ThirdPersonController playerController,
             CameraModeController camera,
             DialogueManager dialogue,
             NPCInteractionMenu menu,
-            PlayerInteractor interactor)
+            PlayerInteractor interactor,
+            NPCCommandMenu commands = null)
         {
             player = playerController;
             cameraMode = camera;
             dialogueManager = dialogue;
             interactionMenu = menu;
             playerInteractor = interactor;
+            commandMenu = commands;
         }
 
         void Awake()
@@ -63,6 +70,11 @@ namespace GameTrial.Core
             {
                 interactionMenu.Closed += HandleMenuClosed;
             }
+
+            if (commandMenu != null)
+            {
+                commandMenu.Closed += HandleMenuClosed;
+            }
         }
 
         void Start()
@@ -80,6 +92,11 @@ namespace GameTrial.Core
             if (interactionMenu != null)
             {
                 interactionMenu.Closed -= HandleMenuClosed;
+            }
+
+            if (commandMenu != null)
+            {
+                commandMenu.Closed -= HandleMenuClosed;
             }
         }
 
@@ -121,6 +138,12 @@ namespace GameTrial.Core
 
             _activeNpc = npc;
             PlayerMovementLocked = true;
+            SmartphoneHypnosisApp phone = FindFirstObjectByType<SmartphoneHypnosisApp>();
+            if (phone != null && phone.IsOpen)
+            {
+                phone.SetOpen(false);
+            }
+
             SetCursorLocked(false);
 
             if (player != null)
@@ -139,6 +162,13 @@ namespace GameTrial.Core
             }
 
             npc.NotifyConversationStarted();
+
+            NPCHypnosisState hypnosis = npc.GetComponent<NPCHypnosisState>();
+            if (hypnosis != null && hypnosis.IsHypnotized)
+            {
+                OpenInteractionMenu();
+                return;
+            }
 
             DialogueSequence sequence = npc.ResolveGreeting();
             if (dialogueManager != null && sequence != null)
@@ -162,6 +192,11 @@ namespace GameTrial.Core
             if (interactionMenu != null)
             {
                 interactionMenu.Hide();
+            }
+
+            if (commandMenu != null)
+            {
+                commandMenu.Hide();
             }
 
             _waitingForMenuAfterDialogue = true;
@@ -189,6 +224,11 @@ namespace GameTrial.Core
                 interactionMenu.Hide();
             }
 
+            if (commandMenu != null)
+            {
+                commandMenu.Hide();
+            }
+
             if (player != null)
             {
                 player.SetMovementLocked(false);
@@ -204,7 +244,19 @@ namespace GameTrial.Core
                 cameraMode.ExitConversation();
             }
 
-            SetCursorLocked(true);
+            RefreshCursor();
+        }
+
+        public void SetPhoneOpen(bool open)
+        {
+            _phoneOpen = open;
+            RefreshCursor();
+        }
+
+        public void SetStatusOpen(bool open)
+        {
+            _statusOpen = open;
+            RefreshCursor();
         }
 
         void HandleDialogueEnded()
@@ -223,7 +275,24 @@ namespace GameTrial.Core
 
         void OpenInteractionMenu()
         {
-            if (interactionMenu != null && _activeNpc != null)
+            if (_activeNpc == null)
+            {
+                return;
+            }
+
+            NPCHypnosisState hypnosis = _activeNpc.GetComponent<NPCHypnosisState>();
+            if (hypnosis != null && hypnosis.IsHypnotized && commandMenu != null)
+            {
+                if (interactionMenu != null)
+                {
+                    interactionMenu.Hide();
+                }
+
+                commandMenu.Show(_activeNpc);
+                return;
+            }
+
+            if (interactionMenu != null)
             {
                 interactionMenu.Show(_activeNpc);
             }
@@ -237,6 +306,12 @@ namespace GameTrial.Core
             }
 
             EndConversation();
+        }
+
+        void RefreshCursor()
+        {
+            bool unlocked = IsInConversation || _phoneOpen || _statusOpen;
+            SetCursorLocked(!unlocked);
         }
 
         static void SetCursorLocked(bool locked)

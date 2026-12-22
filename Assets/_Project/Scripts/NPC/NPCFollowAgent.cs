@@ -29,12 +29,20 @@ namespace GameTrial.NPC
         float _repathTimer;
         Vector3 _stayPoint;
         bool _usingNavMesh;
+        bool _frozen;
+        bool _sleeping;
+        bool _alertRetreat;
+        float _alertTimer;
+        Vector3 _alertDestination;
 
         static readonly int SpeedHash = Animator.StringToHash("Speed");
         static readonly int WalkingHash = Animator.StringToHash("Walking");
 
         public NPCFollowState State => _state;
         public bool IsFollowing => _state == NPCFollowState.Following;
+        public bool IsFrozen => _frozen;
+        public bool IsSleeping => _sleeping;
+        public bool IsAlertRetreating => _alertRetreat;
         public float CurrentSpeed { get; private set; }
 
         public void Configure(Transform target, NavMeshAgent navAgent, Animator characterAnimator)
@@ -94,9 +102,60 @@ namespace GameTrial.NPC
             }
         }
 
+        public void SetFrozen(bool frozen)
+        {
+            _frozen = frozen;
+            if (_frozen)
+            {
+                CurrentSpeed = 0f;
+                Halt();
+            }
+        }
+
+        public void SetSleeping(bool sleeping)
+        {
+            _sleeping = sleeping;
+            if (_sleeping)
+            {
+                _state = NPCFollowState.Staying;
+                CurrentSpeed = 0f;
+                Halt();
+            }
+        }
+
+        public void BeginAlertRetreat(Vector3 awayFrom, float duration, float distance)
+        {
+            _alertRetreat = true;
+            _alertTimer = Mathf.Max(0.5f, duration);
+            Vector3 away = transform.position - awayFrom;
+            away.y = 0f;
+            if (away.sqrMagnitude < 0.01f)
+            {
+                away = -transform.forward;
+            }
+
+            _alertDestination = transform.position + away.normalized * Mathf.Max(2f, distance);
+            _state = NPCFollowState.Staying;
+        }
+
         void Update()
         {
             RefreshNavMeshUsage();
+
+            if (_frozen || _sleeping)
+            {
+                CurrentSpeed = 0f;
+                Halt();
+                UpdateAnimator();
+                return;
+            }
+
+            if (_alertRetreat)
+            {
+                TickAlertRetreat();
+                UpdateAnimator();
+                return;
+            }
 
             if (_state == NPCFollowState.Following && followTarget != null)
             {
@@ -109,6 +168,37 @@ namespace GameTrial.NPC
             }
 
             UpdateAnimator();
+        }
+
+        void TickAlertRetreat()
+        {
+            _alertTimer -= Time.deltaTime;
+            if (_usingNavMesh && agent != null)
+            {
+                _repathTimer -= Time.deltaTime;
+                if (_repathTimer <= 0f)
+                {
+                    _repathTimer = repathInterval;
+                    if (NavMesh.SamplePosition(_alertDestination, out NavMeshHit hit, navMeshSampleRadius, NavMesh.AllAreas))
+                    {
+                        agent.isStopped = false;
+                        agent.SetDestination(hit.position);
+                    }
+                }
+
+                CurrentSpeed = agent.velocity.magnitude;
+            }
+            else
+            {
+                SteerFallback(_alertDestination);
+            }
+
+            if (_alertTimer <= 0f || PlanarDistance(transform.position, _alertDestination) <= 0.45f)
+            {
+                _alertRetreat = false;
+                CurrentSpeed = 0f;
+                Halt();
+            }
         }
 
         void TickFollow()

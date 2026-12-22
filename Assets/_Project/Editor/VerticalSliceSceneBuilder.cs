@@ -2,6 +2,7 @@ using System.IO;
 using GameTrial.Camera;
 using GameTrial.Core;
 using GameTrial.Dialogue;
+using GameTrial.Hypnosis;
 using GameTrial.NPC;
 using GameTrial.Player;
 using GameTrial.Quest;
@@ -107,6 +108,9 @@ namespace GameTrial.Editor
                 player.transform,
                 mainCamera);
 
+            AttachHypnosisModules(npcA, stats);
+            AttachHypnosisModules(npcB, stats);
+
             Camera minimapCamera;
             RenderTexture minimapRt = CreateMinimap(player.transform, out minimapCamera);
 
@@ -114,6 +118,8 @@ namespace GameTrial.Editor
             DialogueBoxUI dialogueBox = BuildDialogueBox(canvas.transform);
             NPCInteractionMenu menu = BuildInteractionMenu(canvas.transform, stats);
             HUDController hud = BuildHud(canvas.transform, stats, objectiveManager, dayNight, minimapCamera, minimapRt);
+            HypnosisUiRefs hypnosisUi = BuildHypnosisUi(canvas.transform, systemsRoot, player.transform, mainCamera, stats);
+            NPCCommandMenu commandMenu = BuildCommandMenu(canvas.transform, stats);
             CreateEventSystem();
 
             SetRef(dialogueManager, "box", dialogueBox);
@@ -123,6 +129,7 @@ namespace GameTrial.Editor
             SetRef(session, "cameraMode", cameraMode);
             SetRef(session, "dialogueManager", dialogueManager);
             SetRef(session, "interactionMenu", menu);
+            SetRef(session, "commandMenu", commandMenu);
             SetRef(session, "playerInteractor", interactor);
             SetRef(player, "cameraTransform", mainCamera.transform);
             SetRef(player, "stats", stats);
@@ -141,7 +148,7 @@ namespace GameTrial.Editor
                 EditorGUIUtility.PingObject(sceneAsset);
                 EditorUtility.DisplayDialog(
                     "Vertical Slice Ready",
-                    "ResortVerticalSlice is saved. Press Play.\n\nMove: WASD\nLook: Mouse\nSprint: Shift\nTalk: E\nAdvance dialogue: Space / Click\nHotbar: 1-0\nTime of day: T",
+                    "ResortVerticalSlice is saved. Press Play.\n\nMove: WASD\nLook: Mouse\nSprint: Shift\nTalk: E\nAdvance dialogue: Space / Click\nHotbar: 1-0\nTime of day: T\nPhone: H\nStatus: Tab",
                     "OK");
             }
 
@@ -149,6 +156,7 @@ namespace GameTrial.Editor
             _ = npcA;
             _ = npcB;
             _ = hud;
+            _ = hypnosisUi;
         }
 
         static void EnsureProjectFolders()
@@ -448,7 +456,48 @@ namespace GameTrial.Editor
             FloatingMarkerUI marker = BuildMarker(npcGo.transform, data, worldCamera);
             InteractableNPC npc = npcGo.AddComponent<InteractableNPC>();
             npc.Configure(data, visuals.head, marker, follow, outfitController, 2.6f);
+
+            NPCPoseController pose = npcGo.AddComponent<NPCPoseController>();
+            pose.Configure(visuals.bodyTransform, visuals.outfitTransform, visuals.head, visuals.hairTransform, visuals.accentTransform, visuals.leftArm, visuals.rightArm);
             return npc;
+        }
+
+        static void AttachHypnosisModules(InteractableNPC npc, PlayerStats stats)
+        {
+            NPCFollowAgent follow = npc.FollowAgent;
+            NPCPoseController pose = npc.GetComponent<NPCPoseController>();
+            NPCStatusVisuals visuals = BuildStatusVisuals(npc);
+            NPCHypnosisState state = npc.gameObject.AddComponent<NPCHypnosisState>();
+            state.Configure(follow, pose, visuals, stats);
+        }
+
+        static NPCStatusVisuals BuildStatusVisuals(InteractableNPC npc)
+        {
+            GameObject ring = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            ring.name = "TargetRing";
+            ring.transform.SetParent(npc.transform, false);
+            ring.transform.localPosition = new Vector3(0f, 0.03f, 0f);
+            ring.transform.localScale = new Vector3(1.15f, 0.02f, 1.15f);
+            Object.DestroyImmediate(ring.GetComponent<Collider>());
+            Renderer ringRenderer = ring.GetComponent<Renderer>();
+            ApplyColor(ringRenderer, new Color(0.72f, 0.42f, 1f, 0.9f));
+            ringRenderer.enabled = false;
+
+            GameObject iconGo = new GameObject("StatusIcon");
+            iconGo.transform.SetParent(npc.transform, false);
+            iconGo.transform.localPosition = new Vector3(0f, 2.55f, 0f);
+            TextMeshPro icon = iconGo.AddComponent<TextMeshPro>();
+            icon.text = "o";
+            icon.fontSize = 6f;
+            icon.alignment = TextAlignmentOptions.Center;
+            icon.color = Color.white;
+            RuntimeUiFont.Apply(icon);
+            iconGo.SetActive(false);
+
+            Renderer tint = npc.OutfitController != null ? npc.transform.Find("Outfit")?.GetComponent<Renderer>() : null;
+            NPCStatusVisuals visuals = npc.gameObject.AddComponent<NPCStatusVisuals>();
+            visuals.Configure(ringRenderer, icon, tint);
+            return visuals;
         }
 
         struct CharacterVisuals
@@ -458,6 +507,12 @@ namespace GameTrial.Editor
             public Renderer outfit;
             public Renderer accent;
             public Transform head;
+            public Transform bodyTransform;
+            public Transform outfitTransform;
+            public Transform hairTransform;
+            public Transform accentTransform;
+            public Transform leftArm;
+            public Transform rightArm;
         }
 
         static CharacterVisuals CreateCharacterVisuals(Transform parent, Color body, Color hair, Color outfit, Color accent)
@@ -470,6 +525,7 @@ namespace GameTrial.Editor
             bodyGo.transform.localScale = new Vector3(0.7f, 0.9f, 0.7f);
             Object.DestroyImmediate(bodyGo.GetComponent<Collider>());
             visuals.body = bodyGo.GetComponent<Renderer>();
+            visuals.bodyTransform = bodyGo.transform;
             ApplyColor(visuals.body, body);
 
             GameObject outfitGo = GameObject.CreatePrimitive(PrimitiveType.Cube);
@@ -479,6 +535,7 @@ namespace GameTrial.Editor
             outfitGo.transform.localScale = new Vector3(0.78f, 0.85f, 0.5f);
             Object.DestroyImmediate(outfitGo.GetComponent<Collider>());
             visuals.outfit = outfitGo.GetComponent<Renderer>();
+            visuals.outfitTransform = outfitGo.transform;
             ApplyColor(visuals.outfit, outfit);
 
             GameObject headGo = GameObject.CreatePrimitive(PrimitiveType.Sphere);
@@ -497,6 +554,7 @@ namespace GameTrial.Editor
             hairGo.transform.localScale = new Vector3(0.46f, 0.32f, 0.46f);
             Object.DestroyImmediate(hairGo.GetComponent<Collider>());
             visuals.hair = hairGo.GetComponent<Renderer>();
+            visuals.hairTransform = hairGo.transform;
             ApplyColor(visuals.hair, hair);
 
             GameObject accentGo = GameObject.CreatePrimitive(PrimitiveType.Cube);
@@ -506,8 +564,24 @@ namespace GameTrial.Editor
             accentGo.transform.localScale = new Vector3(0.5f, 0.12f, 0.18f);
             Object.DestroyImmediate(accentGo.GetComponent<Collider>());
             visuals.accent = accentGo.GetComponent<Renderer>();
+            visuals.accentTransform = accentGo.transform;
             ApplyColor(visuals.accent, accent);
+
+            visuals.leftArm = CreateLimb("LeftArm", parent, new Vector3(-0.42f, 1.05f, 0f), body);
+            visuals.rightArm = CreateLimb("RightArm", parent, new Vector3(0.42f, 1.05f, 0f), body);
             return visuals;
+        }
+
+        static Transform CreateLimb(string name, Transform parent, Vector3 localPosition, Color color)
+        {
+            GameObject limb = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+            limb.name = name;
+            limb.transform.SetParent(parent, false);
+            limb.transform.localPosition = localPosition;
+            limb.transform.localScale = new Vector3(0.16f, 0.28f, 0.16f);
+            Object.DestroyImmediate(limb.GetComponent<Collider>());
+            ApplyColor(limb.GetComponent<Renderer>(), color);
+            return limb.transform;
         }
 
         static FloatingMarkerUI BuildMarker(Transform npc, NPCData data, Camera worldCamera)
@@ -717,6 +791,109 @@ namespace GameTrial.Editor
             HUDController hud = canvas.gameObject.AddComponent<HUDController>();
             hud.Configure(stats, objectives, dayNight, level, hpLabel, staLabel, exp, hp, sta, raw, minimapCamera, minimapRt, title, body, portrait, slots, highlights, timeLabel);
             return hud;
+        }
+
+        struct HypnosisUiRefs
+        {
+            public HypnosisTargeting targeting;
+            public AwarenessController awareness;
+            public TimeStopController timeStop;
+            public SmartphoneHypnosisApp phone;
+            public StatusModalUI status;
+        }
+
+        static HypnosisUiRefs BuildHypnosisUi(Transform canvas, GameObject systemsRoot, Transform player, Camera worldCamera, PlayerStats stats)
+        {
+            HypnosisTargeting targeting = systemsRoot.AddComponent<HypnosisTargeting>();
+            targeting.Configure(player, worldCamera);
+
+            GameObject awarenessRoot = CreateUiPanel("AwarenessHud", canvas, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -42f), new Vector2(520f, 58f), new Color(0.07f, 0.08f, 0.12f, 0.82f));
+            TMP_Text targetLabel = CreateTmp("TargetLabel", awarenessRoot.transform, "No target", 18, TextAlignmentOptions.Center);
+            SetRect(targetLabel.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -16f), new Vector2(500f, 24f));
+            Image awarenessFill = CreateBar(awarenessRoot.transform, "Awareness", new Vector2(0f, -16f), new Color(0.95f, 0.82f, 0.3f));
+            AwarenessController awareness = systemsRoot.AddComponent<AwarenessController>();
+            awareness.Configure(targeting, player, awarenessFill, targetLabel, awarenessRoot);
+
+            GameObject tintGo = CreateUiPanel("TimeStopTint", canvas, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero, new Color(0.42f, 0.28f, 0.62f, 0.28f));
+            RectTransform tintRect = tintGo.GetComponent<RectTransform>();
+            tintRect.anchorMin = Vector2.zero;
+            tintRect.anchorMax = Vector2.one;
+            tintRect.offsetMin = Vector2.zero;
+            tintRect.offsetMax = Vector2.zero;
+            Image tint = tintGo.GetComponent<Image>();
+            tint.raycastTarget = false;
+            tintGo.transform.SetAsFirstSibling();
+
+            GameObject timerRoot = CreateUiPanel("TimeStopTimer", canvas, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-150f, -210f), new Vector2(240f, 40f), new Color(0.18f, 0.1f, 0.28f, 0.9f));
+            TMP_Text timerLabel = CreateTmp("Timer", timerRoot.transform, "TIME STOP  15s", 20, TextAlignmentOptions.Center);
+            Stretch(timerLabel.rectTransform);
+
+            TimeStopController timeStop = systemsRoot.AddComponent<TimeStopController>();
+            timeStop.Configure(tint, timerLabel, timerRoot, 15f);
+
+            GameObject phoneRoot = CreateUiPanel("SmartphoneApp", canvas, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-190f, -20f), new Vector2(320f, 520f), new Color(0.08f, 0.07f, 0.12f, 0.94f));
+            TMP_Text phoneTitle = CreateTmp("PhoneTitle", phoneRoot.transform, "Resort Link", 24, TextAlignmentOptions.Center);
+            SetRect(phoneTitle.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -28f), new Vector2(280f, 32f));
+
+            GameObject spiralGo = new GameObject("Spiral", typeof(RectTransform), typeof(Image));
+            spiralGo.transform.SetParent(phoneRoot.transform, false);
+            RectTransform spiralRect = spiralGo.GetComponent<RectTransform>();
+            spiralRect.anchorMin = new Vector2(0.5f, 1f);
+            spiralRect.anchorMax = new Vector2(0.5f, 1f);
+            spiralRect.anchoredPosition = new Vector2(0f, -150f);
+            spiralRect.sizeDelta = new Vector2(180f, 180f);
+            Image spiralImage = spiralGo.GetComponent<Image>();
+            SpiralGraphic.Apply(spiralImage);
+
+            TMP_Text phoneStatus = CreateTmp("PhoneStatus", phoneRoot.transform, "Aim at a guest.", 18, TextAlignmentOptions.Center);
+            SetRect(phoneStatus.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -255f), new Vector2(280f, 28f));
+
+            Button hypnotize = CreateMenuButton(phoneRoot.transform, "Hypnotize (Trance)", new Vector2(0f, -40f), out _);
+            Button timeStopBtn = CreateMenuButton(phoneRoot.transform, "Time Stop", new Vector2(0f, -98f), out _);
+            Button sleep = CreateMenuButton(phoneRoot.transform, "Calm / Sleep", new Vector2(0f, -156f), out _);
+            Button release = CreateMenuButton(phoneRoot.transform, "Release", new Vector2(0f, -214f), out _);
+
+            GameObject hudPhone = CreateUiPanel("PhoneHudButton", canvas, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-90f, 48f), new Vector2(140f, 44f), new Color(0.28f, 0.16f, 0.42f, 0.92f));
+            Button hudToggle = hudPhone.AddComponent<Button>();
+            TMP_Text hudPhoneLabel = CreateTmp("Label", hudPhone.transform, "Phone [H]", 18, TextAlignmentOptions.Center);
+            Stretch(hudPhoneLabel.rectTransform);
+
+            SmartphoneHypnosisApp phone = systemsRoot.AddComponent<SmartphoneHypnosisApp>();
+            phone.Configure(phoneRoot, spiralRect, phoneStatus, hypnotize, timeStopBtn, sleep, release, hudToggle, targeting, awareness, timeStop);
+
+            GameObject statusRoot = CreateUiPanel("StatusModal", canvas, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(560f, 360f), new Color(0.07f, 0.08f, 0.12f, 0.94f));
+            TMP_Text statusTitle = CreateTmp("StatusTitle", statusRoot.transform, "STATUS", 28, TextAlignmentOptions.Center);
+            SetRect(statusTitle.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -28f), new Vector2(500f, 36f));
+            TMP_Text statusBody = CreateTmp("StatusBody", statusRoot.transform, "", 20, TextAlignmentOptions.TopLeft);
+            statusBody.rectTransform.anchorMin = new Vector2(0f, 0f);
+            statusBody.rectTransform.anchorMax = new Vector2(1f, 1f);
+            statusBody.rectTransform.offsetMin = new Vector2(28f, 24f);
+            statusBody.rectTransform.offsetMax = new Vector2(-28f, -64f);
+            StatusModalUI status = systemsRoot.AddComponent<StatusModalUI>();
+            status.Configure(statusRoot, statusBody, stats);
+
+            HypnosisUiRefs refs = new HypnosisUiRefs();
+            refs.targeting = targeting;
+            refs.awareness = awareness;
+            refs.timeStop = timeStop;
+            refs.phone = phone;
+            refs.status = status;
+            return refs;
+        }
+
+        static NPCCommandMenu BuildCommandMenu(Transform canvas, PlayerStats stats)
+        {
+            GameObject root = CreateUiPanel("CommandMenu", canvas, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(170f, 10f), new Vector2(280f, 400f), new Color(0.1f, 0.08f, 0.16f, 0.94f));
+            TMP_Text header = CreateTmp("Header", root.transform, "Guest", 26, TextAlignmentOptions.Center);
+            SetRect(header.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -30f), new Vector2(240f, 36f));
+            Button follow = CreateMenuButton(root.transform, "Follow Me", new Vector2(0f, 90f), out TMP_Text followLabel);
+            Button pose = CreateMenuButton(root.transform, "Set Pose", new Vector2(0f, 32f), out TMP_Text poseLabel);
+            Button outfit = CreateMenuButton(root.transform, "Change Outfit", new Vector2(0f, -26f), out _);
+            Button treat = CreateMenuButton(root.transform, "Treat / Heal", new Vector2(0f, -84f), out _);
+            Button release = CreateMenuButton(root.transform, "Release", new Vector2(0f, -142f), out _);
+            NPCCommandMenu menu = root.AddComponent<NPCCommandMenu>();
+            menu.Configure(root, header, follow, pose, outfit, treat, release, followLabel, poseLabel, stats);
+            return menu;
         }
 
         static void CreateEventSystem()

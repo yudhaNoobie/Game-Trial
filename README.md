@@ -1,6 +1,6 @@
 # Game Trial — Resort Vertical Slice
 
-Clean-room Unity 3D third-person hub RPG scaffold. Phase 1 is a playable greybox resort: hotel lobby, indoor pool courtyard, third-person exploration, NPC conversation camera, interaction menu, dialogue, day/night, and HUD.
+Clean-room Unity 3D third-person hub RPG scaffold. The playable greybox resort includes hotel lobby exploration, indoor pool courtyard, NPC conversation, a strictly SFW smartphone trance / time-stop loop, dialogue, day/night, and HUD.
 
 This repository is a Unity project. Open the **repository root** in Unity Hub (the folder that contains `Assets/`, `Packages/`, and `ProjectSettings/`).
 
@@ -38,7 +38,7 @@ The project assigns a URP asset automatically when the Editor loads (`GameTrial/
 2. Confirm the dialog. The builder writes:
    - `Assets/_Project/Scenes/ResortVerticalSlice.unity`
    - default `NPCData`, `DialogueSequence`, `OutfitPreset`, and `ObjectiveData` assets under `Assets/_Project/ScriptableObjects/`
-   - greybox materials, URP pipeline assets, and a minimap RenderTexture
+   - greybox materials, URP pipeline assets, a minimap RenderTexture, smartphone UI, awareness HUD, time-stop overlay, command menu, and STATUS modal
 3. Open `Assets/_Project/Scenes/ResortVerticalSlice.unity` if it is not already open.
 4. Press **Play**.
 
@@ -56,6 +56,8 @@ Rebuild the scene any time from the same menu item. Use **GameTrial → Build Ve
 | Leave conversation | Escape | East button |
 | Hotbar slots | 1–0 | — |
 | Cycle Day / Sunset / Night | T | Select |
+| Toggle smartphone | H or HUD **Phone** button | North button |
+| Toggle STATUS modal | Tab | Start |
 
 ## Vertical slice loop
 
@@ -68,6 +70,19 @@ Rebuild the scene any time from the same menu item. Use **GameTrial → Build Ve
 7. Press **T** to preview night pool lights.
 
 Follow AI uses `NavMeshAgent` when the baked mesh is present and falls back to planar steering if the agent is not on a NavMesh.
+
+## Smartphone trance and time stop (SFW)
+
+All hypnosis content is strictly safe-for-work: trance, rest, modest outfit presets, and simple poses only.
+
+1. Press **H** to open the right-side smartphone. A purple spiral animates while the app is open.
+2. Soft-lock targeting picks the nearest guest in range and camera line of sight. The top-center HUD shows name, state, trance level, and sync.
+3. Aiming the phone at a normal guest fills the Awareness bar. If it reaches 100% before trance completes, the guest enters **Alert** (`!` marker), walks away briefly, then cools down.
+4. **Hypnotize (Trance)** channels for a short duration. Success sets the guest to Hypnotized and raises Sync. 100% Sync levels `HypnosisLevel` (0–3) and awards points plus EXP.
+5. **Time Stop** freezes NPC movement for 15 seconds, shows a countdown, and tints the screen with a Canvas overlay.
+6. **Calm / Sleep** puts the targeted guest into a rest pose. **Release** returns them to Normal.
+7. Interact with a hypnotized guest to open the left-side Command Menu: **Follow Me** (multiple followers supported), **Set Pose** (Stand / Sit / Wave / Rest), **Change Outfit** (modest presets), **Treat / Heal**, and **Release**.
+8. Press **Tab** for the STATUS modal listing every guest, trance level, sync, state, and player points.
 
 ## Project layout
 
@@ -94,10 +109,11 @@ Runtime code compiles as `GameTrial.Runtime`. Editor tools compile as `GameTrial
 - `GameTrial.Player` — third-person controller and NPC proximity
 - `GameTrial.Camera` — exploration orbit camera and conversation framing
 - `GameTrial.NPC` — data, markers, follow AI, outfits, interaction menu
+- `GameTrial.Hypnosis` — smartphone app, targeting, awareness, trance state, time stop, command menu, STATUS modal
 - `GameTrial.Dialogue` — sequences, manager, visual-novel box
 - `GameTrial.Quest` — objective data, tracker, lobby return trigger
 - `GameTrial.World` — day / sunset / night
-- `GameTrial.Stats` — level, EXP, HP, stamina
+- `GameTrial.Stats` — level, EXP, HP, stamina, points
 - `GameTrial.UI` — HUD and minimap follow
 - `GameTrial.Editor` — one-click scene builder
 
@@ -115,4 +131,5 @@ git lfs install
 - **Scripts do not compile:** confirm the packages in `Packages/manifest.json` resolved and that the Console is not waiting on a Safe Mode prompt.
 - **No NPC prompt:** walk within about 2.6 m of Mira or Sora. The marker prompt appears only in range.
 - **Follow does nothing:** rebuild the scene so the NavMesh is baked. The fallback steering still moves the NPC if the agent is off-mesh.
-- **Mouse look stuck:** conversation unlocks the cursor; **Leave** or **Escape** returns to locked exploration look.
+- **Mouse look stuck:** conversation, phone, and STATUS unlock the cursor; close those overlays to return to locked exploration look.
+- **Phone has no target:** face the guest so they are on screen and within about 9 m, with a clear line of sight.

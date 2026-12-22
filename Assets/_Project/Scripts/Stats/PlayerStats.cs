@@ -20,6 +20,7 @@ namespace GameTrial.Stats
         [SerializeField] float staminaRegenDelay = 0.6f;
         [SerializeField] int healthSegments = 10;
         [SerializeField] int staminaSegments = 10;
+        [SerializeField] int points;
 
         float _regenCooldown;
 
@@ -36,6 +37,7 @@ namespace GameTrial.Stats
         public float StaminaNormalized => maxStamina <= 0f ? 0f : Mathf.Clamp01(stamina / maxStamina);
         public float ExperienceNormalized => experienceToNext <= 0 ? 0f : Mathf.Clamp01(experience / (float)experienceToNext);
         public bool HasStamina => stamina > 1f;
+        public int Points => points;
 
         public event Action StatsChanged;
         public event Action<int> LeveledUp;
@@ -91,6 +93,17 @@ namespace GameTrial.Stats
         public void ApplyDamage(float amount)
         {
             health = Mathf.Clamp(health - Mathf.Max(0f, amount), 0f, maxHealth);
+            StatsChanged?.Invoke();
+        }
+
+        public void AddPoints(int amount)
+        {
+            if (amount <= 0)
+            {
+                return;
+            }
+
+            points += amount;
             StatsChanged?.Invoke();
         }
 
