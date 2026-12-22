@@ -71,6 +71,27 @@ Rebuild the scene any time from the same menu item. Use **GameTrial → Build Ve
 
 Follow AI uses `NavMeshAgent` when the baked mesh is present and falls back to planar steering if the agent is not on a NavMesh.
 
+## Using VRoid Studio Characters (.vrm)
+
+The greybox capsules are only placeholders. Swap in VRoid models with this pipeline:
+
+1. Let Package Manager finish resolving UniVRM (`com.vrmc.gltf`, `com.vrmc.vrm`, optional `com.vrmc.univrm`) and lilToon. Git must be installed and on `PATH`.
+2. In **VRoid Studio**, export a **VRM 1.0** `.vrm` file.
+3. Drop the protagonist file into `Assets/_Project/Characters/Protagonist/` and NPC files into `Assets/_Project/Characters/NPCs/`.
+4. Wait for Unity to import each `.vrm` as a Humanoid prefab.
+5. Run **GameTrial → Assign VRoid (.vrm) Characters**.
+6. Auto-detect or assign the Protagonist, Mira, and Sora models. Leave **Convert materials** on to prefer lilToon, with `ResortToonLit` as the fallback.
+7. Press **Play**.
+
+`CharacterVisualSwapper` hides the greybox meshes, aligns feet to `Y=0`, and binds the Humanoid `Animator` plus skinned meshes. Runtime code uses only Unity `Animator` / `Renderer` APIs, so the project still compiles if UniVRM has not finished installing.
+
+Official UPM pins used by this repo:
+
+- UniVRM `v0.131.5`: `com.vrmc.gltf`, `com.vrmc.univrm`, `com.vrmc.vrm` from `https://github.com/vrm-c/UniVRM.git?path=/Packages/...`
+- lilToon `2.4.1`: `https://github.com/lilxyzw/lilToon.git?path=Assets/lilToon#2.4.1`
+
+`com.vrmc.vrmshaders` is omitted on purpose. UniVRM removed that package in v0.125 and folded the shaders into UniGLTF / VRM10.
+
 ## Smartphone trance and time stop (SFW)
 
 All hypnosis content is strictly safe-for-work: trance, rest, modest outfit presets, and simple poses only.
@@ -93,6 +114,7 @@ Assets/_Project/
   Prefabs/
   Scenes/           ResortVerticalSlice.unity after the builder runs
   Materials/
+  Characters/       Drop VRoid .vrm files here
   Shaders/          ResortToonLit.shader
   UI/
   Editor/           VerticalSliceSceneBuilder + URP setup
@@ -115,7 +137,8 @@ Runtime code compiles as `GameTrial.Runtime`. Editor tools compile as `GameTrial
 - `GameTrial.World` — day / sunset / night
 - `GameTrial.Stats` — level, EXP, HP, stamina, points
 - `GameTrial.UI` — HUD and minimap follow
-- `GameTrial.Editor` — one-click scene builder
+- `GameTrial.Characters` — VRM/FBX visual swapper and NPC mesh feedback
+- `GameTrial.Editor` — one-click scene builder and VRoid binder
 
 ## Git LFS
 
@@ -133,3 +156,5 @@ git lfs install
 - **Follow does nothing:** rebuild the scene so the NavMesh is baked. The fallback steering still moves the NPC if the agent is off-mesh.
 - **Mouse look stuck:** conversation, phone, and STATUS unlock the cursor; close those overlays to return to locked exploration look.
 - **Phone has no target:** face the guest so they are on screen and within about 9 m, with a clear line of sight.
+- **VRM import fails:** confirm Git is installed, Package Manager resolved UniVRM `v0.131.5`, and the file is a `.vrm` dropped under `Assets/_Project/Characters/`.
+- **Pink VRM materials:** enable material conversion in the binder window, or assign lilToon / URP materials manually.

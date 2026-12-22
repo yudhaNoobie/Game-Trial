@@ -35,6 +35,17 @@ namespace GameTrial.Hypnosis
             Refresh(GetComponent<NPCHypnosisState>());
         }
 
+        public void BindTintRenderer(Renderer tint)
+        {
+            tintRenderer = tint;
+            if (tintRenderer != null)
+            {
+                _baseTint = ReadColor(tintRenderer);
+            }
+
+            Refresh(_state != null ? _state : GetComponent<NPCHypnosisState>());
+        }
+
         public void SetTargeted(bool targeted)
         {
             _targeted = targeted;

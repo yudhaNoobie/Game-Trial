@@ -1,5 +1,6 @@
 using System.IO;
 using GameTrial.Camera;
+using GameTrial.Characters;
 using GameTrial.Core;
 using GameTrial.Dialogue;
 using GameTrial.Hypnosis;
@@ -171,6 +172,9 @@ namespace GameTrial.Editor
             CreateFolder("Assets/_Project", "UI");
             CreateFolder("Assets/_Project", "Editor");
             CreateFolder("Assets/_Project", "Settings");
+            CreateFolder("Assets/_Project", "Characters");
+            CreateFolder("Assets/_Project/Characters", "Protagonist");
+            CreateFolder("Assets/_Project/Characters", "NPCs");
             CreateFolder(SoFolder, "NPCs");
             CreateFolder(SoFolder, "Dialogue");
             CreateFolder(SoFolder, "Outfits");
@@ -402,6 +406,7 @@ namespace GameTrial.Editor
             interactor = playerGo.AddComponent<PlayerInteractor>();
 
             CreateCharacterVisuals(playerGo.transform, new Color(0.93f, 0.82f, 0.76f), new Color(0.2f, 0.16f, 0.18f), new Color(0.32f, 0.5f, 0.82f), new Color(0.95f, 0.95f, 0.98f));
+            playerGo.AddComponent<CharacterVisualSwapper>();
 
             GameObject camGo = new GameObject("Main Camera");
             camGo.tag = "MainCamera";
@@ -459,6 +464,8 @@ namespace GameTrial.Editor
 
             NPCPoseController pose = npcGo.AddComponent<NPCPoseController>();
             pose.Configure(visuals.bodyTransform, visuals.outfitTransform, visuals.head, visuals.hairTransform, visuals.accentTransform, visuals.leftArm, visuals.rightArm);
+            npcGo.AddComponent<CharacterVisualSwapper>();
+            npcGo.AddComponent<NPCVisualFeedback>();
             return npc;
         }
 

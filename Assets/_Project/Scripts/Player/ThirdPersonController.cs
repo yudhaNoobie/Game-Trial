@@ -59,6 +59,11 @@ namespace GameTrial.Player
             }
         }
 
+        public void BindAnimator(Animator characterAnimator)
+        {
+            animator = characterAnimator;
+        }
+
         public void SetMovementLocked(bool locked)
         {
             _movementLocked = locked;

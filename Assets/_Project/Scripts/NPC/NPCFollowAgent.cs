@@ -68,6 +68,11 @@ namespace GameTrial.NPC
             RefreshNavMeshUsage();
         }
 
+        public void BindAnimator(Animator characterAnimator)
+        {
+            animator = characterAnimator;
+        }
+
         public void SetFollowTarget(Transform target)
         {
             followTarget = target;

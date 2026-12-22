@@ -14,6 +14,7 @@ namespace GameTrial.NPC
         [SerializeField] Renderer accentRenderer;
         [SerializeField] OutfitPreset[] presets;
         [SerializeField] int currentIndex;
+        [SerializeField] bool preserveAuthoredMaterials;
 
         public int CurrentIndex => currentIndex;
         public OutfitPreset CurrentPreset => HasPresets ? presets[Mathf.Clamp(currentIndex, 0, presets.Length - 1)] : null;
@@ -28,6 +29,19 @@ namespace GameTrial.NPC
             presets = outfitPresets;
             currentIndex = startIndex;
             ApplyCurrent();
+        }
+
+        public void BindCharacterRenderers(Renderer body, Renderer hair, Renderer outfit, Renderer accent, bool preserveMaterials)
+        {
+            bodyRenderer = body;
+            hairRenderer = hair;
+            outfitRenderer = outfit;
+            accentRenderer = accent;
+            preserveAuthoredMaterials = preserveMaterials;
+            if (!preserveAuthoredMaterials)
+            {
+                ApplyCurrent();
+            }
         }
 
         void Start()
@@ -54,6 +68,13 @@ namespace GameTrial.NPC
                 return;
             }
 
+            if (preserveAuthoredMaterials)
+            {
+                ApplyTintOnly(outfitRenderer, preset.outfitColor);
+                ApplyTintOnly(accentRenderer, preset.accentColor);
+                return;
+            }
+
             ApplySlot(bodyRenderer, preset.bodyMaterial, preset.bodyColor);
             ApplySlot(hairRenderer, preset.hairMaterial, preset.hairColor);
             ApplySlot(outfitRenderer, preset.outfitMaterial, preset.outfitColor);
@@ -65,6 +86,39 @@ namespace GameTrial.NPC
             if (HasPresets)
             {
                 ApplyPreset(CurrentPreset);
+            }
+        }
+
+        static void ApplyTintOnly(Renderer renderer, Color color)
+        {
+            if (renderer == null)
+            {
+                return;
+            }
+
+            Material[] materials = renderer.materials;
+            for (int i = 0; i < materials.Length; i++)
+            {
+                Material instance = materials[i];
+                if (instance == null)
+                {
+                    continue;
+                }
+
+                if (instance.HasProperty("_BaseColor"))
+                {
+                    Color current = instance.GetColor("_BaseColor");
+                    instance.SetColor("_BaseColor", Color.Lerp(current, color, 0.18f));
+                }
+                else if (instance.HasProperty("_Color"))
+                {
+                    Color current = instance.GetColor("_Color");
+                    instance.SetColor("_Color", Color.Lerp(current, color, 0.18f));
+                }
+                else if (instance.HasProperty("_ShadeColor"))
+                {
+                    instance.SetColor("_ShadeColor", Color.Lerp(Color.white, color, 0.25f));
+                }
             }
         }
 

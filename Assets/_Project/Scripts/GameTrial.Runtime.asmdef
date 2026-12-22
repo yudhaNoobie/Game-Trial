@@ -21,6 +21,16 @@
             "name": "com.unity.inputsystem",
             "expression": "1.0.0",
             "define": "GAMETRIAL_INPUT_SYSTEM"
+        },
+        {
+            "name": "com.vrmc.vrm",
+            "expression": "0.100.0",
+            "define": "UNIVRM_PRESENT"
+        },
+        {
+            "name": "jp.lilxyzw.liltoon",
+            "expression": "1.0.0",
+            "define": "LILTOON_PRESENT"
         }
     ],
     "noEngineReferences": false

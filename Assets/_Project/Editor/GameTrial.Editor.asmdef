@@ -19,6 +19,17 @@
     "precompiledReferences": [],
     "autoReferenced": true,
     "defineConstraints": [],
-    "versionDefines": [],
+    "versionDefines": [
+        {
+            "name": "com.vrmc.vrm",
+            "expression": "0.100.0",
+            "define": "UNIVRM_PRESENT"
+        },
+        {
+            "name": "jp.lilxyzw.liltoon",
+            "expression": "1.0.0",
+            "define": "LILTOON_PRESENT"
+        }
+    ],
     "noEngineReferences": false
 }
