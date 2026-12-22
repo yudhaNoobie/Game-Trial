@@ -1,0 +1,12 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &1
+PackageManagerSettings:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_EnablePreReleasePackages: 0
+  m_EnablePackageDependencies: 0
+  m_AdvancedSettingsExpanded: 1
+  m_ScopedRegistriesSettings: []
+  m_SeeAllPackageVersions: 0
+  m_DismissPreviewPackagesInUse: 0
