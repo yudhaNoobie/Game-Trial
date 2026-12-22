@@ -1,0 +1,37 @@
+{
+    "name": "GameTrial.Runtime",
+    "rootNamespace": "GameTrial",
+    "references": [
+        "Unity.InputSystem",
+        "Unity.TextMeshPro",
+        "UnityEngine.UI",
+        "Unity.AI.Navigation",
+        "Unity.RenderPipelines.Universal.Runtime",
+        "Unity.RenderPipelines.Core.Runtime"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [
+        {
+            "name": "com.unity.inputsystem",
+            "expression": "1.0.0",
+            "define": "GAMETRIAL_INPUT_SYSTEM"
+        },
+        {
+            "name": "com.vrmc.vrm",
+            "expression": "0.100.0",
+            "define": "UNIVRM_PRESENT"
+        },
+        {
+            "name": "jp.lilxyzw.liltoon",
+            "expression": "1.0.0",
+            "define": "LILTOON_PRESENT"
+        }
+    ],
+    "noEngineReferences": false
+}
